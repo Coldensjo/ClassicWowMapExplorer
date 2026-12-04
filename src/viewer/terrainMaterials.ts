@@ -244,10 +244,13 @@ export function createSplatMaterial(
 		material.depthWrite = false;
 		material.depthFunc = THREE.LessEqualDepth;
 		material.polygonOffset = true;
+		// By the slope alone. A constant part is turned the wrong way by the reversed depth buffer
+		// (three flips the factor for it, not the units), and would put ground seen square-on
+		// behind the first draw, where the depth test drops it.
 		material.polygonOffsetFactor = -1;
-		material.polygonOffsetUnits = -1;
+		material.polygonOffsetUnits = 0;
 	}
-	const slot = (i: number, key: 'diffuse' | 'height') => (own[i] && textures.get(own[i][key])) || white;
+	const slot =(i: number, key: 'diffuse' | 'height') => (own[i] && textures.get(own[i][key])) || white;
 	const vec = (fn: (l: SplatLayer) => number, fallback: number) =>
 		new THREE.Vector4(...[0, 1, 2, 3].map((i) => (own[i] ? fn(own[i]) : fallback)) as [number, number, number, number]);
 	const uniforms: Record<string, THREE.IUniform> = {

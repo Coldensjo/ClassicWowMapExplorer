@@ -2,7 +2,7 @@ import type { TactKeys } from '../casc/blte';
 import { readBuildInfo } from '../casc/config';
 import type { FileSource } from '../casc/source';
 import type { CascStorage } from '../casc/storage';
-import { KEY_FILE_NAME, KeyCollector, TACT_KEY_FDID, TACT_KEY_LOOKUP_FDID, readHotfixCache, readKeyFile, readKeyTable } from '../casc/tactKeys';
+import { KEY_FILE_NAME, KEY_TABLE_HASHES, KeyCollector, TACT_KEY_FDID, TACT_KEY_LOOKUP_FDID, readHotfixCache, readKeyFile, readKeyTable } from '../casc/tactKeys';
 import { Db2 } from '../formats/db2';
 
 /** Where the keys came from, and how many: for the log. */
@@ -56,9 +56,10 @@ async function productFolders(source: FileSource, product: string): Promise<stri
 async function gameKeys(storage: CascStorage, source: FileSource, product: string): Promise<KeyCollector> {
 	const collector = new KeyCollector();
 	const [keys, names] = await Promise.all([readTable(storage, TACT_KEY_FDID), readTable(storage, TACT_KEY_LOOKUP_FDID)]);
-	if (!keys || !names) return collector;
-	readKeyTable(names, 'names', collector);
-	readKeyTable(keys, 'keys', collector);
+	if (names) readKeyTable(names, 'names', collector);
+	if (keys) readKeyTable(keys, 'keys', collector);
+	// The caches are read even if a table isn't: they name their rows by the tables' hashes, which are known.
+	const tables = { keys: keys?.tableHash ?? KEY_TABLE_HASHES.keys, names: names?.tableHash ?? KEY_TABLE_HASHES.names };
 	for (const folder of await productFolders(source, product)) {
 		let locales: string[];
 		try {
@@ -68,7 +69,7 @@ async function gameKeys(storage: CascStorage, source: FileSource, product: strin
 		}
 		for (const locale of locales) {
 			try {
-				readHotfixCache(await readAll(source, [folder, 'Cache', 'ADB', locale, 'DBCache.bin']), { keys: keys.tableHash, names: names.tableHash }, collector);
+				readHotfixCache(await readAll(source, [folder, 'Cache', 'ADB', locale, 'DBCache.bin']), tables, collector);
 			} catch {
 				// A locale with no cache, or one that can't be read: the others still count.
 			}

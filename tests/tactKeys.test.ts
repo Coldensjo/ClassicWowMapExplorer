@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { BROADCAST_TEXT_TABLE, KEY_FILE_NAME, KeyCollector, keyName, readHotfixCache, readKeyFile, readKeyTable } from '../src/casc/tactKeys';
+import { BROADCAST_TEXT_TABLE, KEY_FILE_NAME, KEY_TABLE_HASHES, KeyCollector, keyName, readHotfixCache, readKeyFile, readKeyTable } from '../src/casc/tactKeys';
 
 const hex = (bytes: Uint8Array | undefined) => (bytes ? [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase() : undefined);
 const KEY = 'D31C74FE3705AF574888E4A230785481';
@@ -77,8 +77,7 @@ test('a table is read row by row, by ID', () => {
 	expect(hex(collector.build().get(NAME))).toBe(KEY);
 });
 
-const KEYS_TABLE = 0xdf2f53cf;
-const NAMES_TABLE = 0xafc190d1;
+const { keys: KEYS_TABLE, names: NAMES_TABLE } = KEY_TABLE_HASHES;
 
 /** A hotfix cache: its header, then rows of [table, ID, status, data]. */
 function cache(rows: [number, number, number, Uint8Array][], header = 'XFTH', version = 9): Uint8Array {

@@ -78,6 +78,9 @@ export interface KeyTableHashes {
 	names: number;
 }
 
+/** Those of TACTKey and TACTKeyLookup, the same in every build: for when a table itself can't be read. */
+export const KEY_TABLE_HASHES: KeyTableHashes = { keys: 0xdf2f53cf, names: 0xafc190d1 };
+
 const CACHE_MAGIC = 0x48544658; // 'XFTH', which starts the file and each row after it
 const CACHE_VERSION = 9;
 const CACHE_HEADER = 44;

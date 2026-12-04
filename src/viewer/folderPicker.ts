@@ -1,14 +1,14 @@
 import type { SourceInit } from '../worker/protocol';
 
-/**
- * Converts an <input webkitdirectory> selection into a source, keeping only the files the
- * storage reader needs, and the hotfix caches, which hold TACT keys. Paths become relative to the picked folder. Browsers on macOS and
- * Linux leave hidden files (.build.info) out of that selection; it is then rebuilt from the
- * build configs in Data/config.
- */
 /** A game folder's hotfix cache (_forever_/Cache/ADB/enUS/DBCache.bin), read for the TACT keys the server has sent. */
 const HOTFIX_CACHE = /^_[^/]+_\/Cache\/ADB\/[^/]+\/DBCache\.bin$/i;
 
+/**
+ * Converts an <input webkitdirectory> selection into a source, keeping only the files the
+ * storage reader needs, and the hotfix caches, which hold TACT keys. Paths become relative to
+ * the picked folder. Browsers on macOS and Linux leave hidden files (.build.info) out of that
+ * selection; it is then rebuilt from the build configs in Data/config.
+ */
 export async function filesToSource(files: FileList | File[]): Promise<SourceInit> {
 	const entries = [...files]
 		.map((file) => ({ path: file.webkitRelativePath.split('/').slice(1).join('/'), file }))
@@ -66,7 +66,7 @@ async function findDir(dir: FileSystemDirectoryEntry, names: string[]): Promise<
 	return here;
 }
 
-const fileOf =(entry: FileSystemFileEntry) => new Promise<File>((resolve, reject) => entry.file(resolve, reject));
+const fileOf = (entry: FileSystemFileEntry) => new Promise<File>((resolve, reject) => entry.file(resolve, reject));
 
 /**
  * A folder dropped on the page, as a source: only the files the storage reader needs

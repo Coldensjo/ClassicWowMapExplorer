@@ -57,11 +57,21 @@ const api: AsyncStorageApi = {
 		const table = await loadTable(requireExplorer().storage, DB2_FILES.Map);
 		const byKey = new Map<string, number>();
 		for (const { key, rows } of table.lockedSections) byKey.set(key, (byKey.get(key) ?? 0) + rows);
+		for (const { key } of await requireWorld().lockedInstances()) byKey.set(key, (byKey.get(key) ?? 0) + 1);
 		return [...byKey].map(([key, maps]) => ({ key, maps }));
+	},
+	async lockedMapKey(mapId) {
+		return (await requireWorld().lockedInstances()).find((m) => m.mapId === mapId)?.key ?? null;
 	},
 	async checkKey(name, hex) {
 		const key = parseKey(hex);
-		return !!key && (await requireExplorer().storage.checkKey(DB2_FILES.Map, name.toUpperCase(), key)) === true;
+		if (!key) return false;
+		const storage = requireExplorer().storage;
+		const upper = name.toUpperCase();
+		// Every file the key is for: the map table, and the WDTs it locks.
+		const files = [DB2_FILES.Map, ...(await requireWorld().lockedInstances()).filter((m) => m.key === upper).map((m) => m.wdt)];
+		const results = await Promise.all(files.map((fdid) => storage.checkKey(fdid, upper, key)));
+		return results.includes(true) && !results.includes(false);
 	},
 	async knownMaps() {
 		return requireWorld().knownMaps();

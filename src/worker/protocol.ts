@@ -25,8 +25,10 @@ export interface StorageApi {
 	setSource(source: SourceInit): ProductInfo[];
 	/** keys: TACT keys the user entered, hex by name, to decrypt what Blizzard ships encrypted. */
 	open(product: string, keys: Record<string, string>): StorageStats;
-	/** The maps the install has but can't read without a key: the key's name and how many maps it holds. */
+	/** The maps the install has but can't read without a key (their table row or their WDT is encrypted): the key's name and how many maps it holds. */
 	lockedMaps(): { key: string; maps: number }[];
+	/** The name of the key a map's WDT is encrypted with, or null if the map isn't locked that way. */
+	lockedMapKey(mapId: number): string | null;
 	/** Whether a key (32 hex digits) is the right one for maps locked with that key name. */
 	checkKey(name: string, key: string): boolean;
 	knownMaps(): KnownMap[];

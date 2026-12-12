@@ -1,3 +1,4 @@
+import { EncryptedError } from '../casc/blte';
 import { parseAdtRoot, TILE_CELLS, TILE_SIZE, tileGrids } from '../formats/adt';
 import { parseAdtTex } from '../formats/adtTex';
 import { blpTexture, decodeBlp, mipmapped, type Image, type TextureData } from '../formats/blp';
@@ -110,6 +111,13 @@ export interface TileTexture {
 	texture: TextureData | null;
 }
 
+/** A map whose WDT needs a TACT key (by name) that isn't known. */
+export interface LockedMap {
+	mapId: number;
+	wdt: number;
+	key: string;
+}
+
 /** Builds renderable terrain for the viewer, on top of the map explorer's WDT cache. */
 export class WorldLoader {
 	constructor(private readonly maps: MapExplorer) {}
@@ -171,6 +179,30 @@ export class WorldLoader {
 			wmoTiles: g ? globalWmoTiles(g) : [],
 			wmoBounds: g ? { min: [g.position[0] + g.min[0], g.min[1], g.position[2] + g.min[2]], max: [g.position[0] + g.max[0], g.max[1], g.position[2] + g.max[2]] } : null,
 		};
+	}
+
+	private locked: Promise<LockedMap[]> | null = null;
+
+	/**
+	 * The maps whose WDT is encrypted with a key we don't have: the rest of a map can't be read
+	 * either. The readable WDTs are cached on the way, for the maps to be loaded from.
+	 */
+	lockedInstances(): Promise<LockedMap[]> {
+		this.locked ??= (async () => {
+			const table = await loadTable(this.storage, DB2_FILES.Map);
+			const found = await Promise.all(table.ids().map(async (mapId): Promise<LockedMap | null> => {
+				const wdt = this.mapWdt(table, mapId);
+				if (!wdt || this.storage.status(wdt) !== 'ok') return null;
+				try {
+					await this.maps.wdt(wdt);
+				} catch (e) {
+					if (e instanceof EncryptedError) return { mapId, wdt, key: e.keyName };
+				}
+				return null;
+			}));
+			return found.filter((m): m is LockedMap => m !== null);
+		})();
+		return this.locked;
 	}
 
 	/** Every map the install has files for, by Map.db2 instance type. */

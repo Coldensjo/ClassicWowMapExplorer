@@ -1380,6 +1380,8 @@ interface Destination {
 	category?: MapCategory;
 	/** The name lower-cased, without accents or apostrophes, for matching. */
 	key: string;
+	/** For a map: its Map.db2 ID, to tell why it can't be opened. */
+	mapId?: number;
 	go: () => Promise<boolean>;
 }
 
@@ -1411,12 +1413,12 @@ async function setUpGoTo(viewer: Viewer): Promise<void> {
 		}),
 	]);
 	const mapNames = new Map(maps.map((m) => [m.id, m.name]));
-	const destination = (name: string, sub: string, order: number, go: () => Promise<boolean>, category?: MapCategory): Destination => ({ name, sub, order, category, key: searchKey(name), go });
+	const destination = (name: string, sub: string, order: number, go: () => Promise<boolean>, category?: MapCategory, mapId?: number): Destination => ({ name, sub, order, category, key: searchKey(name), mapId, go });
 	// Only places on maps in the install, and not a battleground's own zone (the map stands for it).
 	const placesHere = places.filter((p) => mapNames.has(p.mapId) && !(p.kind === 'zone' && mapNames.get(p.mapId) === p.name));
 	const destinations = [
 		...placesHere.filter((p) => p.kind === 'zone').map((p) => destination(p.name, 'Zone', 0, () => viewer.goToPlace(p))),
-		...maps.map((m) => destination(m.name, MAP_KINDS[m.category], 1, () => viewer.goToMap(m.id), m.category)),
+		...maps.map((m) => destination(m.name, MAP_KINDS[m.category], 1, () => viewer.goToMap(m.id), m.category, m.id)),
 		...placesHere.filter((p) => p.kind === 'place').map((p) => destination(p.name, p.zone ?? mapNames.get(p.mapId) ?? '', 2, () => viewer.goToPlace(p))),
 	];
 
@@ -1481,7 +1483,9 @@ async function setUpGoTo(viewer: Viewer): Promise<void> {
 	};
 	const pick = async (d: Destination) => {
 		menu.open = false;
-		if (!(await d.go())) notify(`${d.name} isn’t in this install`);
+		if (await d.go()) return;
+		const key = d.mapId === undefined ? null : await storage.lockedMapKey(d.mapId).catch(() => null);
+		notify(key ? `${d.name} is encrypted by Blizzard until released (key ${key}). Its key can be entered below the list.` : `${d.name} isn’t in this install`);
 	};
 
 	// Opened, the box is ready to type in, listing every map; closed, it starts afresh.
